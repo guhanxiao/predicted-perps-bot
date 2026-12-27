@@ -17,9 +17,10 @@ API = "https://api.predicted.gg"
 KEY = os.environ.get("PREDICTED_API_KEY", "")
 SYMBOLS = ["BTC-PERP.HYPERLIQUID", "ETH-PERP.HYPERLIQUID", "SOL-PERP.HYPERLIQUID"]
 COINS = ["BTC", "ETH", "SOL"]
-GROSS = 0.06          # total gross exposure fraction of equity
-MIN_MOVE = 0.015      # 24h momentum threshold
-MAX_DD = 0.03         # flatten threshold
+GROSS = 0.06          # total gross exposure fraction of equity (6%, split evenly)
+MIN_MOVE = 0.015      # 24h momentum threshold: ignore moves under 1.5% (fee churn)
+MAX_DD = 0.03         # flatten everything if equity draws down 3% from start
+START_EQUITY = 100000.0  # paper account starting equity, for the drawdown check
 
 def call(method, path, body=None):
     req = urllib.request.Request(API + path, method=method,
@@ -32,8 +33,12 @@ def hl_mids():
     req = urllib.request.Request("https://api.hyperliquid.xyz/info",
         data=json.dumps({"type": "metaAndAssetCtxs"}).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        meta, ctxs = json.load(r)
+    import subprocess
+    out = subprocess.run(["curl", "-s", "--retry", "5", "-X", "POST",
+        "https://api.hyperliquid.xyz/info", "-H", "Content-Type: application/json",
+        "-d", json.dumps({"type": "metaAndAssetCtxs"})],
+        capture_output=True, text=True, timeout=60)
+    meta, ctxs = json.loads(out.stdout)
     out = {}
     for asset, ctx in zip(meta["universe"], ctxs):
         if asset["name"] in COINS:
@@ -46,6 +51,11 @@ def main():
     acct = call("GET", "/v1/account") if KEY else {"equity": "100000"}
     equity = float(acct.get("equity", 100000))
     print(f"equity={equity:.2f} dry={dry}")
+    if equity < START_EQUITY * (1 - MAX_DD):
+        # Drawdown stop: do not open new risk; existing paper positions are
+        # left for the next run to reassess once equity recovers.
+        print(f"drawdown stop: equity {equity:.2f} below {START_EQUITY * (1 - MAX_DD):.2f}, skipping entries")
+        return
     for coin, sym in zip(COINS, SYMBOLS):
         mid, prev = mids[coin]
         move = mid / prev - 1
