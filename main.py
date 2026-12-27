@@ -9,10 +9,11 @@ Two modes, chosen by environment so the same file works in both places:
   passed, delegate to bot.main(), which reads Hyperliquid mids, applies the
   24h momentum filter and places small paper orders on predicted.gg.
 
-Strategy recap (see bot.py): BTC/ETH/SOL perpetuals, trade only when the 24h
-move exceeds 1.5%, total gross exposure capped at 6% of equity split evenly,
-flatten on a 3% drawdown. Paper money only; the API key comes from the
-environment and is never committed to the repository.
+Strategy recap (see bot.py): six perpetuals (BTC/ETH/SOL/XRP/DOGE/AVAX),
+trade when the 24h move exceeds 0.4% with strength-weighted targets up to
+12% of equity per symbol, total gross capped at 45%, position-aware delta
+rebalancing every 15 minutes, flatten on a 6% drawdown. Paper money only;
+the API key comes from the environment and is never committed.
 """
 
 from __future__ import annotations
@@ -49,10 +50,11 @@ def check_strategy_params() -> None:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bot
 
-    assert 0 < bot.GROSS <= 0.25, "gross exposure cap too large"
-    assert 0 < bot.MIN_MOVE < 0.10, "momentum threshold out of range"
+    assert 0 < bot.GROSS <= 1.0, "gross exposure cap too large"
+    assert 0 < bot.PER_SYMBOL <= 0.25, "per-symbol cap too large"
+    assert 0 < bot.MIN_MOVE < bot.FULL_MOVE < 0.10, "momentum thresholds out of range"
     assert 0 < bot.MAX_DD < 0.25, "drawdown stop out of range"
-    assert len(bot.SYMBOLS) == len(bot.COINS) == 3, "universe mismatch"
+    assert len(bot.SYMBOLS) == len(bot.COINS) >= 3, "universe mismatch"
 
 
 def main() -> int:
