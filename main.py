@@ -55,6 +55,9 @@ def check_strategy_params() -> None:
     assert 0 < bot.MIN_MOVE < bot.FULL_MOVE < 0.10, "momentum thresholds out of range"
     assert 0 < bot.MAX_DD < 0.25, "drawdown stop out of range"
     assert len(bot.SYMBOLS) == len(bot.COINS) >= 3, "universe mismatch"
+    # DEADBAND must stay positive (else 15-minute checks churn on noise) yet
+    # well below a full per-symbol target (else real rebalances get skipped).
+    assert 0 < bot.DEADBAND < bot.PER_SYMBOL, "deadband out of range"
 
 
 def main() -> int:

@@ -24,6 +24,13 @@ GROSS = 0.45          # total gross exposure cap, fraction of equity
 PER_SYMBOL = 0.12     # max target per symbol, fraction of equity
 MIN_MOVE = 0.004      # 24h momentum threshold: trade moves over 0.4%
 FULL_MOVE = 0.02      # 24h move at which a symbol reaches full target size
+# DEADBAND: skip rebalances smaller than 0.3% of equity. Rationale: at a
+# 15-minute check cadence, mid-price jitter moves each target by roughly
+# that much between runs even when the 24h signal is unchanged; without a
+# deadband the bot would churn tiny delta orders every quarter hour,
+# burning fills on noise instead of signal. 0.3% (~$300 on $100k) is well
+# below a full per-symbol target (12%) yet above typical 15-minute drift,
+# so genuine signal changes still rebalance promptly while noise does not.
 DEADBAND = 0.003      # skip rebalances smaller than 0.3% of equity
 MAX_DD = 0.06         # flatten everything if equity draws down 6% from start
 START_EQUITY = 100000.0  # paper account starting equity, for the drawdown check
