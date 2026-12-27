@@ -46,6 +46,7 @@ def sandbox_copy() -> int:
 
 def check_strategy_params() -> None:
     """Fail fast in the sandbox if bot.py parameters drift out of bounds."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import bot
 
     assert 0 < bot.GROSS <= 0.25, "gross exposure cap too large"
@@ -57,6 +58,7 @@ def check_strategy_params() -> None:
 def main() -> int:
     check_strategy_params()
     if "--live" in sys.argv and os.environ.get("PREDICTED_API_KEY"):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import bot
 
         bot.main()
