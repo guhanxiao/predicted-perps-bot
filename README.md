@@ -1,6 +1,6 @@
 # predicted-perps-bot
 
-Momentum paper-trading bot for predicted.gg crypto perpetuals (make.fun predicted-perps-week-01). Six symbols, 0.4% 24h momentum threshold, strength-weighted targets (max 12% equity each, 45% gross cap), position-aware delta rebalancing every 15 minutes, flatten on 6% drawdown. Paper only, no real money.
+Momentum paper-trading bot for predicted.gg crypto perpetuals (make.fun predicted-perps-week-01). Five symbols (BTC/ETH/SOL/XRP/DOGE), 0.8% 24h momentum threshold with strength-weighted targets (max 9% equity each, 28% gross cap), anti-flip guard (1.4% opposite move to reverse), position-aware delta rebalancing hourly with partial adjustment, exposure scaled down as equity falls, flatten on 3% drawdown. Paper only, no real money.
 
 Run: `PREDICTED_API_KEY=... python3 bot.py --live` (dry-run without --live).
 

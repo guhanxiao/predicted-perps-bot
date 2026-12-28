@@ -9,11 +9,13 @@ Two modes, chosen by environment so the same file works in both places:
   passed, delegate to bot.main(), which reads Hyperliquid mids, applies the
   24h momentum filter and places small paper orders on predicted.gg.
 
-Strategy recap (see bot.py): six perpetuals (BTC/ETH/SOL/XRP/DOGE/AVAX),
-trade when the 24h move exceeds 0.4% with strength-weighted targets up to
-12% of equity per symbol, total gross capped at 45%, position-aware delta
-rebalancing every 15 minutes, flatten on a 6% drawdown. Paper money only;
-the API key comes from the environment and is never committed.
+Strategy recap (see bot.py): five perpetuals (BTC/ETH/SOL/XRP/DOGE),
+trade when the 24h move exceeds 0.8% with strength-weighted targets up to
+9% of equity per symbol, total gross capped at 28%, an anti-flip guard
+that needs a 1.4% opposite move to reverse a position, position-aware
+delta rebalancing hourly with partial adjustment, exposure scaled down
+as equity falls and flattened on a 3% drawdown. Paper money only; the
+API key comes from the environment and is never committed.
 """
 
 from __future__ import annotations
@@ -51,13 +53,14 @@ def check_strategy_params() -> None:
     import bot
 
     assert 0 < bot.GROSS <= 1.0, "gross exposure cap too large"
-    assert 0 < bot.PER_SYMBOL <= 0.25, "per-symbol cap too large"
+    assert bot.CAPS and all(0 < c <= 0.25 for c in bot.CAPS.values()), "per-symbol cap too large"
     assert 0 < bot.MIN_MOVE < bot.FULL_MOVE < 0.10, "momentum thresholds out of range"
     assert 0 < bot.MAX_DD < 0.25, "drawdown stop out of range"
     assert len(bot.SYMBOLS) == len(bot.COINS) >= 3, "universe mismatch"
-    # DEADBAND must stay positive (else 15-minute checks churn on noise) yet
+    # DEADBAND must stay positive (else hourly checks churn on noise) yet
     # well below a full per-symbol target (else real rebalances get skipped).
-    assert 0 < bot.DEADBAND < bot.PER_SYMBOL, "deadband out of range"
+    assert 0 < bot.DEADBAND < min(bot.CAPS.values()), "deadband out of range"
+    assert bot.MIN_MOVE < bot.FLIP_MOVE < bot.FULL_MOVE, "flip guard out of range"
 
 
 def main() -> int:
